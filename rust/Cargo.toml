@@ -1,0 +1,11 @@
+[package]
+name = "verified-asn1-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Strictly canonical ASN.1 DER TLV parser in #![forbid(unsafe_code)] Rust, backed by pure Lean 4 proofs eliminating CWE-190, CWE-125, and DER malleability."
+repository = "https://github.com/meerlinconrad-ops/verified-asn1-rs"
+keywords = ["asn1", "der", "x509", "formal-verification", "lean4"]
+categories = ["cryptography", "parser-implementations"]
+
+[dependencies]
