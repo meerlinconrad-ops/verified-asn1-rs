@@ -9,6 +9,17 @@
 
 ---
 
+## Why This Exists
+
+ASN.1 DER parsers sit inside every X.509 certificate validator and TLS handshake and have caused decades of critical CVEs in C/C++ implementations (`OpenSSL`, `NSS`, `mbedTLS`):
+- **CWE-190 (Integer Overflow):** Unbounded multi-byte length fields wrap 32/64-bit length calculations.
+- **CWE-125 (Out-of-Bounds Read):** Declared TLV lengths exceeding the remaining buffer read adjacent heap/stack memory.
+- **BER/DER Malleability:** Non-canonical leading-zero lengths or indefinite-length encodings (`0x80`) enable signature-verification bypasses.
+
+Compare [`c-legacy/asn1_vulnerable.c`](c-legacy/asn1_vulnerable.c) against our formally verified Lean 4 specification ([`src/VerifiedAsn1.lean`](src/VerifiedAsn1.lean)) and `#![forbid(unsafe_code)]` Rust crate ([`rust/src/lib.rs`](rust/src/lib.rs)).
+
+---
+
 ## Universal Machine-Checked Theorems ([`src/VerifiedAsn1.lean`](src/VerifiedAsn1.lean))
 
 Zero Mathlib dependencies, zero `sorry`, builds in ~2s:
@@ -38,6 +49,7 @@ cargo doc --no-deps
 ```
 
 ## Part of the Verified Security & Local-AI Ecosystem
+- 🛡️ [`agent-audit`](https://github.com/meerlinconrad-ops/agent-audit) — Zero-dependency `#![forbid(unsafe_code)]` Rust CLI security scanner for AI agents, MCP configs & local LLMs
 - 🔐 [`otp-verification`](https://github.com/meerlinconrad-ops/otp-verification) — Lean 4 Cryptography + Affine-Key Rust + MLX LoRA v2 Release (`v0.2.0`)
 - 🌐 [`verified-dns-rs`](https://github.com/meerlinconrad-ops/verified-dns-rs) — Pure Lean 4 RFC 1035 DNS Parser + [18KB Rust-to-WASM Live Playground](https://meerlinconrad-ops.github.io/verified-dns-rs/)
 - 🔏 [`verified-asn1-rs`](https://github.com/meerlinconrad-ops/verified-asn1-rs) — Pure Lean 4 Canonical ASN.1 DER Parser + Safe Rust
