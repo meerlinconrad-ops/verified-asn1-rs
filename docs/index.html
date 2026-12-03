@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>verified-asn1-rs — Live Lean 4 + Rust WebAssembly Security Playground</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #1f293d;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header { margin-bottom: 2rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--accent);
+    }
+    h1 { margin: 0 0 0.6rem; font-size: clamp(1.7rem, 3.5vw, 2.35rem); letter-spacing: -0.02em; }
+    .sub { color: var(--muted); max-width: 72ch; margin: 0; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+    @media (min-width: 780px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    .card h2 { margin: 0 0 0.75rem; font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    button {
+      background: #1a2335;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #212d44; }
+    button.primary { background: var(--accent); color: #06101c; border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { filter: brightness(1.08); }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.35rem; }
+    textarea {
+      width: 100%;
+      background: #090d14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+    }
+    .row { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.75rem; flex-wrap: wrap; }
+    .out {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      padding: 0.9rem;
+      border-radius: 10px;
+      background: #090d14;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      min-height: 124px;
+    }
+    .ok { border-color: rgba(34, 197, 94, 0.5); color: #bbf7d0; }
+    .err { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+    .warn { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .theorem {
+      margin-top: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer { margin-top: 2.5rem; color: var(--muted); font-size: 0.85rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge-row">
+        <span class="badge">Lean 4 (Pure) • 0 sorry</span>
+        <span class="badge">Rust #![forbid(unsafe_code)]</span>
+        <span class="badge" id="wasm-status">Loading verified_asn1.wasm…</span>
+      </div>
+      <h1>verified-asn1-rs — Live WebAssembly Playground</h1>
+      <p class="sub">
+        Test malicious X.509 / ASN.1 DER TLV payloads live in your browser against the actual
+        <strong>Rust crate compiled to WebAssembly</strong> (backed by 7 universal Lean 4
+        theorems) side-by-side with the classic vulnerable C parser.
+      </p>
+    </header>
+
+    <div class="card" style="margin-bottom: 1.25rem;">
+      <h2>1. Choose a CVE / Malleability Preset (or edit raw hex bytes)</h2>
+      <div class="presets">
+        <button data-preset="overflow">💣 CWE-190 Length Overflow (0x85)</button>
+        <button data-preset="indefinite">⚠️ BER Indefinite Length (0x80)</button>
+        <button data-preset="leading-zero">⚠️ Leading-Zero Length (0x82 0x00 0x80)</button>
+        <button data-preset="non-minimal">⚠️ Non-Minimal Long Length (0x81 0x05)</button>
+        <button data-preset="truncated">💥 CWE-125 Truncated Payload</button>
+        <button data-preset="valid-short">✅ Valid Short OCTET STRING ("Hello")</button>
+        <button data-preset="valid-long">✅ Valid Canonical 128-Byte Long-Form</button>
+      </div>
+      <label for="hex-input">ASN.1 DER TLV Payload (Hex Bytes)</label>
+      <textarea id="hex-input" rows="3">04 85 01 00 00 00 00</textarea>
+      <div class="row">
+        <button class="primary" id="run-btn">Run Both Parsers (Live WASM)</button>
+        <span id="byte-count" style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);"></span>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>🛡️ Verified Rust (Live WASM) + Lean 4 Proof</h2>
+        <div id="rust-out" class="out">Waiting for WASM…</div>
+        <div id="lean-ref" class="theorem"></div>
+      </div>
+
+      <div class="card">
+        <h2>☠️ Legacy C Parser (<code>c-legacy/asn1_vulnerable.c</code>)</h2>
+        <div id="c-out" class="out">Click "Run Both Parsers" to simulate…</div>
+        <div class="theorem" style="color: var(--muted);">
+          Simulated execution of <code>asn1_parse_tlv_unsafe()</code> without canonical DER or bounds guards.
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div>
+        Source: <a href="https://github.com/meerlinconrad-ops/verified-asn1-rs" target="_blank" rel="noreferrer">github.com/meerlinconrad-ops/verified-asn1-rs</a>
+        • <a href="https://meerlinconrad-ops.github.io/verified-dns-rs/" target="_blank" rel="noreferrer">verified-dns-rs Playground</a>
+        • <a href="https://github.com/meerlinconrad-ops/agent-audit" target="_blank" rel="noreferrer">agent-audit</a>
+      </div>
+      <div>Built with Lean 4 + Rust + WebAssembly (0 JS dependencies)</div>
+    </footer>
+  </div>
+
+  <script>
+    const PRESETS = {
+      overflow: "04 85 01 00 00 00 00",
+      indefinite: "30 80 00 00",
+      "leading-zero": "04 82 00 80",
+      "non-minimal": "04 81 05 41 42 43 44 45",
+      truncated: "04 0a 41 42",
+      "valid-short": "04 05 48 65 6c 6c 6f",
+      "valid-long": "04 81 80 " + Array(128).fill("ab").join(" ")
+    };
+
+    const ERR_MAP = {
+      [-1]: { name: "DerError::UnexpectedEof", cwe: "CWE-125 (Truncated Header / Length)", theorem: "VerifiedAsn1.parseDer_short_fails / parseDer_empty_fails" },
+      [-2]: { name: "DerError::IndefiniteLength", cwe: "BER/DER Malleability (0x80 Signature Bypass)", theorem: "VerifiedAsn1.parseDer_indefinite_rejected" },
+      [-3]: { name: "DerError::LengthOverflow", cwe: "CWE-190 (Integer Overflow > 4 Length Octets)", theorem: "VerifiedAsn1.parseDer_length_overflow_rejected" },
+      [-4]: { name: "DerError::NonCanonicalLength", cwe: "BER/DER Malleability (Leading Zero or Length < 128)", theorem: "VerifiedAsn1.parseDer_leading_zero_rejected / VerifiedAsn1.parseDer" },
+      [-5]: { name: "DerError::TruncatedValue", cwe: "CWE-125 (Out-of-Bounds Payload Read)", theorem: "VerifiedAsn1.parseDer_truncated_short_rejected / parseDer_bounds_and_progress" },
+    };
+
+    let wasm = null;
+
+    function parseHex(str) {
+      const cleaned = str.replace(/[^0-9a-fA-F]/g, " ").trim();
+      if (!cleaned) return new Uint8Array(0);
+      const parts = cleaned.split(/\s+/);
+      const bytes = new Uint8Array(parts.length);
+      for (let i = 0; i < parts.length; i++) {
+        const v = parseInt(parts[i], 16);
+        if (Number.isNaN(v) || v < 0 || v > 255) throw new Error(`Invalid hex byte: "${parts[i]}"`);
+        bytes[i] = v;
+      }
+      return bytes;
+    }
+
+    function simulateLegacyC(bytes) {
+      if (bytes.length < 2) {
+        return {
+          status: "vuln",
+          text: `💥 CWE-125 OUT-OF-BOUNDS READ!\nasn1_parse_tlv_unsafe() reads buf[0] and buf[1] unconditionally (buf_len = ${bytes.length}).\nUndefined Behavior / Segfault / Heap Over-read.`
+        };
+      }
+      const lb = bytes[1];
+      if (lb < 0x80) {
+        if (2 + lb > bytes.length) {
+          return {
+            status: "vuln",
+            text: `💥 CWE-125 OUT-OF-BOUNDS READ!\nAccepted short length ${lb}, returned val_offset=2 without checking 2 + ${lb} <= ${bytes.length}.\nCaller reads ${2 + lb - bytes.length} byte(s) past buffer end!`
+          };
+        }
+        return { status: "ok", text: `Accepted short-form TLV (len=${lb}) without canonical checks.` };
+      }
+      if (lb === 0x80) {
+        return {
+          status: "vuln",
+          text: `⚠️ BER/DER SIGNATURE MALLEABILITY!\nAccepted indefinite length 0x80 as n = 0 -> out_len = 0!\nAllows trailing unhashed bytes or ASN.1 signature forgery.`
+        };
+      }
+      const n = lb & 0x7f;
+      if (n > 4) {
+        return {
+          status: "vuln",
+          text: `💣 CWE-190 INTEGER OVERFLOW + OOB READ!\nLoops ${n} times shifting 8 bits per iteration -> wraps 32-bit size_t!\nAlso reads buf[2..${2 + n}] vs buf_len=${bytes.length}.`
+        };
+      }
+      if (2 + n > bytes.length) {
+        return {
+          status: "vuln",
+          text: `💥 CWE-125 OUT-OF-BOUNDS READ!\nReads ${n} length octets past EOF (needed ${2 + n}, got ${bytes.length}).`
+        };
+      }
+      let len = 0n;
+      for (let i = 0; i < n; i++) {
+        len = (len << 8n) | BigInt(bytes[2 + i]);
+      }
+      if (bytes[2] === 0x00 || len < 128n) {
+        return {
+          status: "vuln",
+          text: `⚠️ BER/DER MALLEABILITY ACCEPTED!\nLegacy C accepted non-canonical encoding (out_len=${len}) with ${n} length byte(s).\nTwo distinct byte encodings parse identically -> X.509/PKCS#1 signature bypass risk!`
+        };
+      }
+      if (BigInt(2 + n) + len > BigInt(bytes.length)) {
+        return {
+          status: "vuln",
+          text: `💥 CWE-125 OUT-OF-BOUNDS READ!\nAccepted out_len=${len}, exceeding buf_len=${bytes.length}.`
+        };
+      }
+      return { status: "ok", text: `Accepted long-form TLV (out_len=${len}) without canonical checks.` };
+    }
+
+    function run() {
+      if (!wasm) return;
+      const rustOut = document.getElementById("rust-out");
+      const leanRef = document.getElementById("lean-ref");
+      const cOut = document.getElementById("c-out");
+      const countEl = document.getElementById("byte-count");
+
+      let bytes;
+      try {
+        bytes = parseHex(document.getElementById("hex-input").value);
+      } catch (e) {
+        rustOut.className = "out warn";
+        rustOut.textContent = e.message;
+        return;
+      }
+      countEl.textContent = `${bytes.length} byte(s)`;
+
+      const maxLen = wasm.max_buf_len();
+      if (bytes.length > maxLen) {
+        rustOut.className = "out warn";
+        rustOut.textContent = `Payload exceeds WASM buffer (${maxLen} bytes).`;
+        return;
+      }
+
+      const mem = new Uint8Array(wasm.memory.buffer);
+      const inPtr = wasm.input_ptr();
+      const outPtr = wasm.output_ptr();
+      mem.set(bytes, inPtr);
+
+      const rc = wasm.parse_der_wasm(bytes.length);
+      if (rc >= 0) {
+        const decoded = new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, outPtr, rc));
+        rustOut.className = "out ok";
+        rustOut.textContent = `✅ Ok: ${decoded}\nParsed strictly canonical DER in 0 unsafe blocks.`;
+        leanRef.textContent = "Lean 4 Theorem: VerifiedAsn1.parseDer_bounds_and_progress (2 ≤ nextOff ≤ buf.size ∧ value.size < nextOff)";
+      } else {
+        const info = ERR_MAP[rc] || { name: `Unknown(${rc})`, cwe: "", theorem: "" };
+        rustOut.className = "out err";
+        rustOut.textContent = `🛡️ SAFELY REJECTED: ${info.name}\nMitigated: ${info.cwe}`;
+        leanRef.textContent = `Lean 4 Theorem: ${info.theorem}`;
+      }
+
+      const cRes = simulateLegacyC(bytes);
+      cOut.className = cRes.status === "vuln" ? "out err" : "out ok";
+      cOut.textContent = cRes.text;
+    }
+
+    document.querySelectorAll(".presets button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("hex-input").value = PRESETS[btn.dataset.preset] || "";
+        run();
+      });
+    });
+    document.getElementById("run-btn").addEventListener("click", run);
+
+    WebAssembly.instantiateStreaming(fetch("./verified_asn1.wasm"), {})
+      .catch(() => fetch("./verified_asn1.wasm").then((r) => r.arrayBuffer()).then((b) => WebAssembly.instantiate(b, {})))
+      .then(({ instance }) => {
+        wasm = instance.exports;
+        const status = document.getElementById("wasm-status");
+        status.textContent = "WASM Ready (verified_asn1.wasm)";
+        status.style.color = "#4ade80";
+        run();
+      })
+      .catch((err) => {
+        document.getElementById("wasm-status").textContent = "WASM Load Error";
+        document.getElementById("rust-out").textContent = String(err);
+      });
+  </script>
+</body>
+</html>

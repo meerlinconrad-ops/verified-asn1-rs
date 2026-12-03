@@ -1,11 +1,20 @@
 # 🔏 `verified-asn1-rs` — Formally Verified Canonical ASN.1 DER Parser (Lean 4 + `#![forbid(unsafe_code)]` Rust)
 
 [![CI](https://github.com/meerlinconrad-ops/verified-asn1-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/meerlinconrad-ops/verified-asn1-rs/actions/workflows/ci.yml)
+[![Live WASM Playground](https://img.shields.io/badge/Live_Demo-17KB_WASM_Playground-38bdf8.svg)](https://meerlinconrad-ops.github.io/verified-asn1-rs/)
 [![Lean 4](https://img.shields.io/badge/Lean-4.35.0_(Pure)-blue.svg)](https://lean-lang.org/)
 [![Rust](https://img.shields.io/badge/Rust-forbid(unsafe__code)-orange.svg)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Universal pure-Lean-4 formal proofs eliminating classic X.509 / TLS / OpenSSL ASN.1 DER parser CVEs (CWE-190 integer overflow, CWE-125 out-of-bounds reads, and DER malleability), paired 1:1 with a zero-dependency `#![forbid(unsafe_code)]` Rust crate.**
+> **Universal pure-Lean-4 formal proofs eliminating classic X.509 / TLS / OpenSSL ASN.1 DER parser CVEs (CWE-190 integer overflow, CWE-125 out-of-bounds reads, and DER malleability), paired 1:1 with a zero-dependency `#![forbid(unsafe_code)]` Rust crate and a [17 KB Rust-to-WASM Live Security Playground](https://meerlinconrad-ops.github.io/verified-asn1-rs/).**
+
+---
+
+## 🌐 Live Browser Security Playground
+
+Test malicious X.509 / ASN.1 DER payloads (CWE-190 length overflow, BER `0x80` indefinite length, leading-zero malleability, CWE-125 truncated TLV) live in your browser against the real Rust crate compiled to WebAssembly (`docs/verified_asn1.wasm`) side-by-side with the vulnerable C parser:
+
+👉 **[Launch `verified-asn1-rs` Live WASM Playground](https://meerlinconrad-ops.github.io/verified-asn1-rs/)**
 
 ---
 
